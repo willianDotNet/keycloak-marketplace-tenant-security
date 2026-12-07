@@ -1,0 +1,404 @@
+{
+  "id": "vitrine-plural",
+  "realm": "vitrine-plural",
+  "displayName": "B2B Vitrine Plural — Tenant Security",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "organizationsEnabled": true,
+  "adminPermissionsEnabled": true,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "organizations": [
+    {
+      "name": "Distribuidora Norte B2B",
+      "alias": "org-plural-norte",
+      "enabled": true,
+      "description": "Organização vendedora da região Norte no marketplace B2B Vitrine Plural",
+      "domains": [
+        {
+          "name": "norte.vitrineplural.example",
+          "verified": true
+        }
+      ],
+      "attributes": {
+        "taxId": ["12.345.678/0001-90"],
+        "tier": ["enterprise"]
+      }
+    },
+    {
+      "name": "Atacado Sul Industrial",
+      "alias": "org-plural-sul",
+      "enabled": true,
+      "description": "Organização vendedora da região Sul no marketplace B2B Vitrine Plural",
+      "domains": [
+        {
+          "name": "sul.vitrineplural.example",
+          "verified": true
+        }
+      ],
+      "attributes": {
+        "taxId": ["98.765.432/0001-10"],
+        "tier": ["enterprise"]
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "Owner",
+        "description": "Proprietário da loja: gerencia equipe delegada, catálogo, preços, pedidos e rotação de credenciais"
+      },
+      {
+        "name": "Manager",
+        "description": "Gerente da loja: administra produtos, preços, pedidos e consulta trilha de auditoria"
+      },
+      {
+        "name": "Operator",
+        "description": "Operador de catálogo: consulta catálogo/pedidos e edita apenas descrições de produtos"
+      }
+    ],
+    "client": {
+      "vitrine-plural-api": [
+        { "name": "org-owner", "description": "Papel de cliente para proprietário de organização" },
+        { "name": "org-manager", "description": "Papel de cliente para gerente de loja" },
+        { "name": "org-operator", "description": "Papel de cliente para operador de catálogo" }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "vitrine-plural-web",
+      "name": "Vitrine Plural SPA (Authorization Code + PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:3000"
+      ],
+      "protocolMappers": [
+        {
+          "name": "organization-membership",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-organization-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "organizations",
+            "add.organization.id": "true",
+            "add.organization.attributes": "true"
+          }
+        },
+        {
+          "name": "vitrine-plural-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "vitrine-plural-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "vitrine-plural-api",
+      "name": "Vitrine Plural Resource Server (.NET 10 API)",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "secret": "vitrine-plural-api-dev-secret-change-me",
+      "authorizationSettings": {
+        "allowRemoteResourceManagement": false,
+        "policyEnforcementMode": "ENFORCING",
+        "decisionStrategy": "UNANIMOUS",
+        "scopes": [
+          { "name": "read" },
+          { "name": "write" },
+          { "name": "edit-description" },
+          { "name": "update" },
+          { "name": "invite" },
+          { "name": "remove" },
+          { "name": "manage" },
+          { "name": "rotate" }
+        ],
+        "resources": [
+          {
+            "name": "catalog-product",
+            "displayName": "Produto do Catálogo B2B",
+            "type": "urn:vitrine-plural:resources:catalog-product",
+            "uris": ["/api/orgs/*/products", "/api/orgs/*/products/*/description"],
+            "scopes": [
+              { "name": "read" },
+              { "name": "write" },
+              { "name": "edit-description" }
+            ]
+          },
+          {
+            "name": "product-price",
+            "displayName": "Preço Comercial de SKU",
+            "type": "urn:vitrine-plural:resources:product-price",
+            "uris": ["/api/orgs/*/products/*/price"],
+            "scopes": [
+              { "name": "read" },
+              { "name": "update" }
+            ]
+          },
+          {
+            "name": "org-users",
+            "displayName": "Equipe Delegada da Organização",
+            "type": "urn:vitrine-plural:resources:org-users",
+            "uris": ["/api/orgs/*/users", "/api/orgs/*/users/*"],
+            "scopes": [
+              { "name": "read" },
+              { "name": "invite" },
+              { "name": "remove" }
+            ]
+          },
+          {
+            "name": "org-orders",
+            "displayName": "Pedidos B2B da Organização",
+            "type": "urn:vitrine-plural:resources:org-orders",
+            "uris": ["/api/orgs/*/orders", "/api/orgs/*/orders/*/status"],
+            "scopes": [
+              { "name": "read" },
+              { "name": "manage" }
+            ]
+          },
+          {
+            "name": "org-credentials",
+            "displayName": "Credenciais de Integração da Organização",
+            "type": "urn:vitrine-plural:resources:org-credentials",
+            "uris": ["/api/orgs/*/credentials", "/api/orgs/*/credentials/rotate"],
+            "scopes": [
+              { "name": "read" },
+              { "name": "rotate" }
+            ]
+          },
+          {
+            "name": "org-audit",
+            "displayName": "Trilha de Auditoria de Segurança",
+            "type": "urn:vitrine-plural:resources:org-audit",
+            "uris": ["/api/orgs/*/audit-logs"],
+            "scopes": [
+              { "name": "read" }
+            ]
+          }
+        ],
+        "policies": [
+          {
+            "name": "policy-owner-role",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "roles": "[{\"id\":\"Owner\",\"required\":true}]"
+            }
+          },
+          {
+            "name": "policy-owner-or-manager",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "roles": "[{\"id\":\"Owner\",\"required\":false},{\"id\":\"Manager\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "policy-all-store-roles",
+            "type": "role",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "roles": "[{\"id\":\"Owner\",\"required\":false},{\"id\":\"Manager\",\"required\":false},{\"id\":\"Operator\",\"required\":false}]"
+            }
+          },
+          {
+            "name": "perm-catalog-read-and-description",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "AFFIRMATIVE",
+            "config": {
+              "resources": "[\"catalog-product\"]",
+              "scopes": "[\"read\",\"edit-description\"]",
+              "applyPolicies": "[\"policy-all-store-roles\"]"
+            }
+          },
+          {
+            "name": "perm-catalog-write",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"catalog-product\"]",
+              "scopes": "[\"write\"]",
+              "applyPolicies": "[\"policy-owner-or-manager\"]"
+            }
+          },
+          {
+            "name": "perm-price-update",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"product-price\"]",
+              "scopes": "[\"update\"]",
+              "applyPolicies": "[\"policy-owner-or-manager\"]"
+            }
+          },
+          {
+            "name": "perm-org-users-delegated",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"org-users\"]",
+              "scopes": "[\"read\",\"invite\",\"remove\"]",
+              "applyPolicies": "[\"policy-owner-role\"]"
+            }
+          },
+          {
+            "name": "perm-org-credentials-rotation",
+            "type": "scope",
+            "logic": "POSITIVE",
+            "decisionStrategy": "UNANIMOUS",
+            "config": {
+              "resources": "[\"org-credentials\"]",
+              "scopes": "[\"read\",\"rotate\"]",
+              "applyPolicies": "[\"policy-owner-role\"]"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "helena.norte",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Helena",
+      "lastName": "Vasconcelos",
+      "email": "helena@norte.vitrineplural.example",
+      "credentials": [
+        { "type": "password", "value": "Vitrine123!", "temporary": false }
+      ],
+      "realmRoles": ["Owner"],
+      "clientRoles": {
+        "vitrine-plural-api": ["org-owner"]
+      },
+      "attributes": {
+        "organization_id": ["org-plural-norte"]
+      }
+    },
+    {
+      "username": "marcos.norte",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Marcos",
+      "lastName": "Azevedo",
+      "email": "marcos@norte.vitrineplural.example",
+      "credentials": [
+        { "type": "password", "value": "Vitrine123!", "temporary": false }
+      ],
+      "realmRoles": ["Manager"],
+      "clientRoles": {
+        "vitrine-plural-api": ["org-manager"]
+      },
+      "attributes": {
+        "organization_id": ["org-plural-norte"]
+      }
+    },
+    {
+      "username": "lucas.norte",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Lucas",
+      "lastName": "Ferreira",
+      "email": "lucas@norte.vitrineplural.example",
+      "credentials": [
+        { "type": "password", "value": "Vitrine123!", "temporary": false }
+      ],
+      "realmRoles": ["Operator"],
+      "clientRoles": {
+        "vitrine-plural-api": ["org-operator"]
+      },
+      "attributes": {
+        "organization_id": ["org-plural-norte"]
+      }
+    },
+    {
+      "username": "patricia.sul",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Patricia",
+      "lastName": "Dorneles",
+      "email": "patricia@sul.vitrineplural.example",
+      "credentials": [
+        { "type": "password", "value": "Vitrine123!", "temporary": false }
+      ],
+      "realmRoles": ["Owner"],
+      "clientRoles": {
+        "vitrine-plural-api": ["org-owner"]
+      },
+      "attributes": {
+        "organization_id": ["org-plural-sul"]
+      }
+    },
+    {
+      "username": "rafael.sul",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Rafael",
+      "lastName": "Becker",
+      "email": "rafael@sul.vitrineplural.example",
+      "credentials": [
+        { "type": "password", "value": "Vitrine123!", "temporary": false }
+      ],
+      "realmRoles": ["Manager"],
+      "clientRoles": {
+        "vitrine-plural-api": ["org-manager"]
+      },
+      "attributes": {
+        "organization_id": ["org-plural-sul"]
+      }
+    },
+    {
+      "username": "camila.sul",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Camila",
+      "lastName": "Duarte",
+      "email": "camila@sul.vitrineplural.example",
+      "credentials": [
+        { "type": "password", "value": "Vitrine123!", "temporary": false }
+      ],
+      "realmRoles": ["Operator"],
+      "clientRoles": {
+        "vitrine-plural-api": ["org-operator"]
+      },
+      "attributes": {
+        "organization_id": ["org-plural-sul"]
+      }
+    }
+  ]
+}

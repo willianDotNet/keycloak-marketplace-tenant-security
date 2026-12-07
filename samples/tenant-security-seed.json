@@ -1,0 +1,63 @@
+{
+  "marketplace": "B2B Vitrine Plural",
+  "realm": "vitrine-plural",
+  "organizations": [
+    {
+      "id": "org-plural-norte",
+      "displayName": "Distribuidora Norte B2B",
+      "taxId": "12.345.678/0001-90",
+      "domain": "norte.vitrineplural.example",
+      "members": [
+        { "username": "helena.norte", "displayName": "Helena Vasconcelos", "role": "Owner" },
+        { "username": "marcos.norte", "displayName": "Marcos Azevedo", "role": "Manager" },
+        { "username": "lucas.norte", "displayName": "Lucas Ferreira", "role": "Operator" }
+      ],
+      "sampleSkus": ["NRT-CABO-100M", "NRT-RACK-24U"]
+    },
+    {
+      "id": "org-plural-sul",
+      "displayName": "Atacado Sul Industrial",
+      "taxId": "98.765.432/0001-10",
+      "domain": "sul.vitrineplural.example",
+      "members": [
+        { "username": "patricia.sul", "displayName": "Patricia Dorneles", "role": "Owner" },
+        { "username": "rafael.sul", "displayName": "Rafael Becker", "role": "Manager" },
+        { "username": "camila.sul", "displayName": "Camila Duarte", "role": "Operator" }
+      ],
+      "sampleSkus": ["SUL-INV-3KW", "SUL-MOD-550W"]
+    }
+  ],
+  "authorizationMatrix": {
+    "Owner": [
+      "catalog-product:read",
+      "catalog-product:write",
+      "catalog-product:edit-description",
+      "product-price:read",
+      "product-price:update",
+      "org-orders:read",
+      "org-orders:manage",
+      "org-users:read",
+      "org-users:invite",
+      "org-users:remove",
+      "org-credentials:read",
+      "org-credentials:rotate",
+      "org-audit:read"
+    ],
+    "Manager": [
+      "catalog-product:read",
+      "catalog-product:write",
+      "catalog-product:edit-description",
+      "product-price:read",
+      "product-price:update",
+      "org-orders:read",
+      "org-orders:manage",
+      "org-audit:read"
+    ],
+    "Operator": [
+      "catalog-product:read",
+      "catalog-product:edit-description",
+      "product-price:read",
+      "org-orders:read"
+    ]
+  }
+}

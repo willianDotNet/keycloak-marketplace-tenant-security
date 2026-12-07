@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vitrine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vitrine_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-vitrine_plural}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vitrine} -d ${POSTGRES_DB:-vitrine_plural}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_FEATURES: organization,admin-fine-grained-authz
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infra/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: src/TenantSecurity.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      UseInMemoryDatabase: "false"
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-vitrine_plural};Username=${POSTGRES_USER:-vitrine};Password=${POSTGRES_PASSWORD:-vitrine_dev_pass}
+      Auth__Authority: http://keycloak:8080/realms/vitrine-plural
+      Auth__Audience: ${AUTH_AUDIENCE:-vitrine-plural-api}
+      Auth__RequireHttpsMetadata: "false"
+      Auth__EnableDevOidc: ${AUTH_ENABLE_DEV_OIDC:-true}
+      OpenTelemetry__Enabled: "true"
+      OpenTelemetry__ConsoleExporter: "true"
+    ports:
+      - "5120:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: src/web/Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
